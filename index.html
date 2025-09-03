@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ผจญภัยในดินแดนโมเลกุล</title>
+    <style>
+        /* CSS ส่วน: ตกแต่ง UI ให้เรียบง่าย น่าสนใจ พื้นหลังสีฟ้าแทนโลกโมเลกุล ปุ่มสีเขียว/แดง แสงสีด้วย box-shadow */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #e0f7fa; /* สีฟ้าอ่อน */
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+        #game-container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1); /* แสงเงา */
+        }
+        h1 {
+            color: #00796b; /* สีเขียวเข้ม */
+        }
+        #question {
+            font-size: 18px;
+            margin: 20px 0;
+        }
+        .option {
+            display: block;
+            background: #4caf50; /* สีเขียว */
+            color: white;
+            padding: 10px;
+            margin: 10px auto;
+            width: 80%;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .option:hover {
+            background: #388e3c;
+        }
+        #timer, #score, #combo {
+            font-size: 16px;
+            margin: 10px;
+        }
+        #end-screen {
+            display: none;
+            font-size: 20px;
+            color: #f57f17; /* สีส้มสำหรับรางวัล */
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <h1>🧪 ผจญภัยในดินแดนโมเลกุล 🌟</h1>
+        <p>ยินดีต้อนรับนักเคมีรุ่นเยาว์! ตอบคำถาม 20 ข้อเพื่อรวบรวมคริสตัลโมเลกุล 💎 แต่ละข้อมีเวลา 15 วินาที ⏳</p>
+        <div id="question"></div>
+        <div id="options"></div>
+        <div id="timer">เวลาเหลือ: 15 วินาที ⏳</div>
+        <div id="score">คะแนน: 0 💎</div>
+        <div id="combo">คอมโบ: 0 🔥</div>
+        <div id="end-screen"></div>
+    </div>
+
+    <script>
+        // JavaScript ส่วน: กำหนดคำถาม 20 ข้อ (array ของ object แต่ละข้อมี question, options, answer index)
+        const questions = [
+            { question: "สูตรโมเลกุล CH4 ชื่อสารอะไร? (แบบ IUPAC)", options: ["Methane", "Ethane", "Propane", "Butane"], answer: 0 },
+            { question: "สูตรโครงสร้างแบบเส้น: C-C-C ชื่ออะไร?", options: ["Propane", "Ethane", "Methane", "Butane"], answer: 0 },
+            { question: "ชื่อ Ethene มีสูตรโมเลกุลอะไร?", options: ["C2H6", "C2H4", "C2H2", "CH4"], answer: 1 },
+            { question: "สูตรย่อ: CH3-CH3 ชื่ออะไร?", options: ["Ethane", "Methane", "Propane", "Ethene"], answer: 0 },
+            { question: "สารที่มีพันธะคู่ C=C คือกลุ่มอะไร?", options: ["Alkane", "Alkene", "Alkyne", "Alcohol"], answer: 1 },
+            { question: "ชื่อ Propane มีกี่คาร์บอน?", options: ["2", "3", "4", "5"], answer: 1 },
+            { question: "สูตรแบบจุด: •C• (กับ H 4 ตัว) ชื่ออะไร?", options: ["Methane", "Ethane", "Propane", "Butane"], answer: 0 },
+            { question: "2-Methylpropane มีสูตรโครงสร้างแบบไหน?", options: ["CH3-CH2-CH2-CH3", "(CH3)2CH-CH3", "CH3-CH=CH2", "CH3-OH"], answer: 1 },
+            { question: "Ethanol คืออะไร?", options: ["C2H6", "C2H5OH", "C2H4", "CH3COOH"], answer: 1 },
+            { question: "สูตรเส้น: C-C-O-H ชื่ออะไร?", options: ["Methanol", "Ethanol", "Propanol", "Ethene"], answer: 1 },
+            { question: "Pentane มีสูตรโมเลกุลอะไร?", options: ["C5H12", "C5H10", "C5H8", "C5H14"], answer: 0 },
+            { question: "Isomer ของ Butane คืออะไร?", options: ["n-Butane และ Isobutane", "Ethane และ Propane", "Methane และ Ethene", "Pentane และ Hexane"], answer: 0 },
+            { question: "ชื่อ Propyne มีพันธะแบบไหน?", options: ["พันธะเดี่ยว", "พันธะคู่", "พันธะสาม", "พันธะ OH"], answer: 2 },
+            { question: "สูตรย่อ: CH3-CH=CH2 ชื่ออะไร?", options: ["Propene", "Propane", "Propyne", "Propanal"], answer: 0 },
+            { question: "กลุ่ม Alcohol มี functional group อะไร?", options: ["-OH", "-COOH", "-NH2", "-CHO"], answer: 0 },
+            { question: "Hexane มีกี่คาร์บอน?", options: ["5", "6", "7", "4"], answer: 1 },
+            { question: "สูตรแบบเส้น: C≡C ชื่ออะไร (กับ H ที่ปลาย)", options: ["Ethyne", "Ethene", "Ethane", "Methanol"], answer: 0 },
+            { question: "ชื่อ Butene มีสูตรอะไร?", options: ["C4H10", "C4H8", "C4H6", "C4H12"], answer: 1 },
+            { question: "2-Butanol มีสูตรแบบย่ออะไร?", options: ["CH3-CH(OH)-CH2-CH3", "CH3-CH2-CH2-OH", "(CH3)2CH-OH", "CH3-OH"], answer: 0 },
+            { question: "สารอินทรีย์ที่มี C, H เท่านั้น คือกลุ่มอะไร?", options: ["Hydrocarbon", "Alcohol", "Carboxylic acid", "Amine"], answer: 0 }
+        ];
+
+        // ตัวแปรหลัก: ติดตามสถานะเกม
+        let currentQuestion = 0; // ด่านปัจจุบัน
+        let score = 0; // คะแนน
+        let combo = 0; // คอมโบ
+        let timerInterval; // สำหรับ timer
+        let timeLeft = 15; // เวลาเริ่มต้น
+        let extraTime = 0; // เวลาโบนัสจากไอเทม
+
+        // ฟังก์ชัน: โหลดคำถามใหม่
+        function loadQuestion() {
+            if (currentQuestion >= questions.length) {
+                endGame(); // จบเกมถ้าครบ 20 ข้อ
+                return;
+            }
+            const q = questions[currentQuestion];
+            document.getElementById('question').innerHTML = `ด่าน ${currentQuestion + 1}: ${q.question} 🧪`;
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'option';
+                btn.innerText = opt;
+                btn.onclick = () => handleAnswer(index);
+                optionsDiv.appendChild(btn);
+            });
+            timeLeft = 15 + extraTime; // เพิ่มเวลาโบนัส
+            extraTime = 0; // reset โบนัส
+            document.getElementById('timer').innerText = `เวลาเหลือ: ${timeLeft} วินาที ⏳`;
+            startTimer();
+        }
+
+        // ฟังก์ชัน: จัดการคำตอบ
+        function handleAnswer(selected) {
+            clearInterval(timerInterval);
+            const correct = questions[currentQuestion].answer;
+            if (selected === correct) {
+                score++;
+                combo++;
+                document.getElementById('score').innerText = `คะแนน: ${score} 💎`;
+                if (combo >= 3) { // คอมโบ: เพิ่มเวลา 5 วินาที
+                    extraTime = 5;
+                    alert('คอมโบพลังคาร์บอน! 🔥 ได้เวลาเพิ่ม 5 วินาทีสำหรับด่านหน้า');
+                }
+                if (timeLeft > 10 && [4,9,14].includes(currentQuestion)) { // โบนัสเวลาในข้อ 5,10,15 (index 4,9,14)
+                    extraTime += 3;
+                    alert('ตอบเร็ว! 🚀 ได้เวลาโบนัส 3 วินาที');
+                }
+            } else {
+                combo = 0; // reset คอมโบ
+            }
+            document.getElementById('combo').innerText = `คอมโบ: ${combo} 🔥`;
+            currentQuestion++;
+            loadQuestion();
+        }
+
+        // ฟังก์ชัน: เริ่ม timer
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').innerText = `เวลาเหลือ: ${timeLeft} วินาที ⏳`;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    combo = 0;
+                    currentQuestion++;
+                    loadQuestion();
+                }
+            }, 1000);
+        }
+
+        // ฟังก์ชัน: จบเกม
+        function endGame() {
+            document.getElementById('question').style.display = 'none';
+            document.getElementById('options').style.display = 'none';
+            document.getElementById('timer').style.display = 'none';
+            const endDiv = document.getElementById('end-screen');
+            endDiv.style.display = 'block';
+            let message = score >= 15 ? 'ยอดนักเคมี! 🌟' : 'ลองใหม่นะ! 💪';
+            endDiv.innerHTML = `จบการผจญภัย! คะแนน: ${score}/20 ${message}`;
+        }
+
+        // เริ่มเกมทันที
+        loadQuestion();
+    </script>
+</body>
+</html>
+```
